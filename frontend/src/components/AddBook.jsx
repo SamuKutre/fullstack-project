@@ -1,65 +1,19 @@
 import { useState } from 'react';
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
 import { addBook } from '../services/api';
 
-export default function AddBook() {
-  const [form, setForm] = useState({ title: '', author: '', isbn: '' });
-  const [message, setMessage] = useState(null);
+const emptyForm = { title: '', author: '', isbn: '' };
+
+export default function AddBook({ open, onClose, onAdded }) {
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleClose = () => { if (!submitting) { setError(''); setForm(emptyForm); onClose(); } };
+  const handleSubmit = async (event) => {
+    event.preventDefault(); setSubmitting(true); setError('');
+    try { await addBook({ ...form, available: true }); setForm(emptyForm); await onAdded(); }
+    catch (err) { setError('Could not add this book. Check the server and try again.'); console.error(err); }
+    finally { setSubmitting(false); }
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setMessage(null);
-
-    try {
-      await addBook({ ...form, available: true });
-      setMessage({ type: 'success', text: 'Book added successfully!' });
-      setForm({ title: '', author: '', isbn: '' });
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to add book. Is the backend running?' });
-      console.error(err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <>
-      <h2>➕ Add New Book</h2>
-      {message && (
-        <p className={message.type === 'success' ? 'success' : 'error'}>
-          {message.text}
-        </p>
-      )}
-      <form onSubmit={handleSubmit}>
-        <input
-          name="title"
-          placeholder="Book Title"
-          value={form.title}
-          onChange={handleChange}
-          required
-        />
-        <input
-          name="author"
-          placeholder="Author Name"
-          value={form.author}
-          onChange={handleChange}
-          required
-        />
-        <input
-          name="isbn"
-          placeholder="ISBN (optional)"
-          value={form.isbn}
-          onChange={handleChange}
-        />
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Adding...' : 'Add Book'}
-        </button>
-      </form>
-    </>
-  );
+  return <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm"><form onSubmit={handleSubmit}><DialogTitle sx={{ fontWeight: 750 }}>Add a book</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }}>{error && <Alert severity="error">{error}</Alert>}<TextField autoFocus required label="Book title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /><TextField required label="Author" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} /><TextField label="ISBN (optional)" value={form.isbn} onChange={(e) => setForm({ ...form, isbn: e.target.value })} /></Stack></DialogContent><DialogActions sx={{ px: 3, pb: 2.5 }}><Button onClick={handleClose} color="inherit" sx={{ textTransform: 'none' }}>Cancel</Button><Button type="submit" variant="contained" disabled={submitting} sx={{ textTransform: 'none' }}>{submitting ? 'Adding…' : 'Add to library'}</Button></DialogActions></form></Dialog>;
 }

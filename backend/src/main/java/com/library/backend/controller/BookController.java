@@ -12,7 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/books")
 @CrossOrigin(origins = {
-    "http://localhost:5173",
+    "http://localhost:5174",
     "https://library-management-frontend-dzzt.onrender.com"
 })
 public class BookController {
